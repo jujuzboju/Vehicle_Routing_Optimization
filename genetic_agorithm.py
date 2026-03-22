@@ -18,11 +18,15 @@ class GeneticAlgorithm:
         2: order of delivery"""
 
         individual = np.zeros((self.num_vehicles, self.num_destinations, self.num_destinations), dtype=bool)
+        orders = np.zeros(self.num_vehicles, dtype=int)
 
-        combinations = [(v, d) for v in range(self.num_vehicles) for d in range(self.num_destinations)]
-        random.shuffle(combinations)
-        
-        pass
+        for destination in range(self.num_destinations):
+            vehicle = random.randint(0, self.num_vehicles - 1)
+            order = orders[vehicle]
+            orders[vehicle] += 1
+            individual[vehicle, destination, order] = 1
+
+        return individual
 
     def fitness(self, individual: np.ndarray) -> float:
         """Evaluate the fitness of an individual"""
@@ -34,7 +38,31 @@ class GeneticAlgorithm:
 
     def crossover(self, parent1: np.ndarray, parent2: np.ndarray) -> np.ndarray:
         """Perform crossover between two parents to create offspring"""
-        pass
+
+        offspring = np.zeros_like(parent1)
+        split_point = random.randint(1, self.num_destinations - 1)
+        print(f"Split point: {split_point}")
+
+        parent1_genes = parent1[:, 0:split_point, :]
+        parent2_genes = parent2[:, split_point:, :]
+
+        offspring_orders = np.zeros(self.num_vehicles, dtype=int)
+        
+        for vehicle in range(parent1_genes.shape[0]):
+            destination_order = np.argwhere(parent1_genes[vehicle, :, :])
+            destination_order = destination_order[destination_order[:, 1].argsort()]
+            for dest, order in destination_order:
+                offspring[vehicle, dest, offspring_orders[vehicle]] = 1
+                offspring_orders[vehicle] += 1
+
+        for vehicle in range(parent2_genes.shape[0]):
+            destination_order = np.argwhere(parent2_genes[vehicle, :, :])
+            destination_order = destination_order[destination_order[:, 1].argsort()]
+            for dest, order in destination_order:
+                offspring[vehicle, dest + split_point, offspring_orders[vehicle]] = 1
+                offspring_orders[vehicle] += 1
+
+        return offspring
 
     def mutate(self, individual: np.ndarray) -> np.ndarray:
         """Mutate an individual based on the mutation rate"""
