@@ -5,9 +5,9 @@ def road_for_vehicles(depot, customers, solution):
         x = [depot.x]
         y = [depot.y]
         for customer_id in route:
-            x.append(customers[customer_id].x)
-            y.append(customers[customer_id].y)
-    
+            x.append(customers[customer_id - 1].x)
+            y.append(customers[customer_id - 1].y)
+
         x.append(depot.x)
         y.append(depot.y)
 

@@ -5,13 +5,18 @@ from customers_depot_graph import Customers_depot
 from visualtization_of_roads import road_for_vehicles
 import numpy as np
 
-def create_distance_matrix(clients):
-    n = len(clients)
+def create_distance_matrix(store, clients):
+    n = len(clients) + 1
     matrix = np.zeros((n,n))
 
     for i in range(n):
         for j in range(n):
-            matrix[i][j]=clients[i].distance_to(clients[j])
+            if i == 0:
+                matrix[i][j] = store.distance_to(clients[j-1])
+            elif j == 0:
+                matrix[i][j] = clients[i-1].distance_to(store)
+            else:
+                matrix[i][j] = clients[i-1].distance_to(clients[j-1])
     return matrix
 
 def main():
@@ -30,7 +35,7 @@ def main():
                 Customer (5,80,10,2)]
 
     #matrix of the customers
-    distance_matrix = create_distance_matrix(customers)
+    distance_matrix = create_distance_matrix(depot, customers)
     print(distance_matrix)
     #plot of the customers
     Customers_depot(depot, customers)
@@ -39,7 +44,7 @@ def main():
     generations = 50
     mutation_rate = 0.1
       
-    gen_algorithm = GeneticAlgorithm(distance_matrix, depot, customers, vehicles, population_size, generations, mutation_rate)
+    gen_algorithm = GeneticAlgorithm(distance_matrix, customers, vehicles, population_size, generations, mutation_rate)
     best = gen_algorithm.run()
 
     print(best)

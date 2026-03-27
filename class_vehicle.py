@@ -3,11 +3,11 @@ class Vehicle:
         self.id =id
         self.capacity = capacity
         self.depot = depot
+
         self.route = []
         self.load = 0
-    def add_client(self,client):
-        if self.load + client.delivery <= self.capacity:
-            self.route.append(client)
-            self.load = self.load + client.delivery
-            return True
-        return False
+
+    def make_route(self, route, customers):
+        self.route = route
+        for dest in route:
+            self.load += customers[dest].delivery
