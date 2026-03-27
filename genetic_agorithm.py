@@ -2,83 +2,129 @@ import numpy as np
 import random
 
 class GeneticAlgorithm:
+    
+
     def __init__(self, distance_matrix: np.ndarray, num_vehicles: int, population_size: int, generations: int, mutation_rate: float):
         self.distance_matrix = distance_matrix
-        self.num_destinations = distance_matrix.shape[0]
+        self.num_destinations = distance_matrix.shape[0] - 1  # Exclude the depot
         self.num_vehicles = num_vehicles
         self.population_size = population_size
         self.generations = generations
         self.mutation_rate = mutation_rate
 
-    def create_individual(self) -> np.ndarray:
+    def create_individual(self) -> tuple:
         """Create a random individual
-        returns array with dimentions:
-        0: vehicle
-        1: destination
-        2: order of delivery"""
+        retuns a list of vehicles, each containing a list of destinations in the order they will be visited"""
 
-        individual = np.zeros((self.num_vehicles, self.num_destinations, self.num_destinations), dtype=bool)
-        orders = np.zeros(self.num_vehicles, dtype=int)
+        individual = tuple([] for _ in range(self.num_vehicles))
+        destinations = list(range(1, self.num_destinations + 1))  # Exclude the depot
+        random.shuffle(destinations)
 
-        for destination in range(self.num_destinations):
+        for dest in destinations:
             vehicle = random.randint(0, self.num_vehicles - 1)
-            order = orders[vehicle]
-            orders[vehicle] += 1
-            individual[vehicle, destination, order] = 1
+            individual[vehicle].append(dest)
 
         return individual
 
-    def fitness(self, individual: np.ndarray) -> float:
+    def fitness(self, individual: tuple) -> float:
         """Evaluate the fitness of an individual"""
-        pass
 
-    def select_parents(self, population: list) -> tuple[np.ndarray, np.ndarray]:
+        total_distance = 0
+        
+        for vehicle in individual:
+            if not vehicle:  # Skip empty routes
+                continue
+            
+            # Start from the depot
+            current_location = 0
+            
+            for dest in vehicle:
+                total_distance += self.distance_matrix[current_location][dest]
+                current_location = dest
+            
+            # Return to the depot
+            total_distance += self.distance_matrix[current_location][0]
+        
+        return -total_distance
+    
+    def calculate_selection_probs(self, fitness_scores: list) -> list:
+        """Calculate selection probabilities based on fitness scores."""
+
+        ranked_population = sorted(enumerate(fitness_scores), key=lambda score: score[1], reverse=True)
+        selection_probs = [self.population_size - rank for rank in range(len(ranked_population))]
+        total_probs = sum(selection_probs)
+        selection_probs = [prob / total_probs for prob in selection_probs]
+        selection_probs = [selection_probs[idx] for idx, _ in ranked_population]
+
+        return selection_probs
+
+    def select_parents(self, population: list, selection_probs: list) -> tuple[tuple, tuple]:
         """Select parents based on fitness"""
-        pass
 
-    def crossover(self, parent1: np.ndarray, parent2: np.ndarray) -> np.ndarray:
+        parent1_idx = random.choices(range(len(population)), weights=selection_probs)[0]
+        parent2_idx = random.choices(range(len(population)), weights=selection_probs)[0]
+
+        parent1 = population[parent1_idx]
+        parent2 = population[parent2_idx]
+
+        return parent1, parent2
+
+    def crossover(self, parent1: tuple, parent2: tuple) -> tuple:
         """Perform crossover between two parents to create offspring"""
 
-        offspring = np.zeros_like(parent1)
-        split_point = random.randint(1, self.num_destinations - 1)
+        offspring = tuple([] for _ in range(self.num_vehicles))
+
+        split_point = random.randint(2, self.num_destinations)
         print(f"Split point: {split_point}")
 
-        parent1_genes = parent1[:, 0:split_point, :]
-        parent2_genes = parent2[:, split_point:, :]
-
-        offspring_orders = np.zeros(self.num_vehicles, dtype=int)
-        
-        for vehicle in range(parent1_genes.shape[0]):
-            destination_order = np.argwhere(parent1_genes[vehicle, :, :])
-            destination_order = destination_order[destination_order[:, 1].argsort()]
-            for dest, order in destination_order:
-                offspring[vehicle, dest, offspring_orders[vehicle]] = 1
-                offspring_orders[vehicle] += 1
-
-        for vehicle in range(parent2_genes.shape[0]):
-            destination_order = np.argwhere(parent2_genes[vehicle, :, :])
-            destination_order = destination_order[destination_order[:, 1].argsort()]
-            for dest, order in destination_order:
-                offspring[vehicle, dest + split_point, offspring_orders[vehicle]] = 1
-                offspring_orders[vehicle] += 1
+        for vehicle in range(self.num_vehicles):
+            for dest in parent1[vehicle]:
+                if dest < split_point:
+                    offspring[vehicle].append(dest)
+            
+            for dest in parent2[vehicle]:
+                if dest >= split_point:
+                    offspring[vehicle].append(dest)              
 
         return offspring
 
-    def mutate(self, individual: np.ndarray) -> np.ndarray:
+    def mutate(self, individual: tuple) -> tuple:
         """Mutate an individual based on the mutation rate"""
-        pass
 
-    def run(self) -> list:
+        while random.random() < self.mutation_rate:
+            if random.random() < 0.5: # Swap two destinations between two vehicles
+                vehicle1, vehicle2 = random.sample(range(self.num_vehicles), 2)
+                if individual[vehicle1] and individual[vehicle2]:  # Ensure both vehicles have at least one destination
+                    dest1 = random.choice(individual[vehicle1])
+                    dest2 = random.choice(individual[vehicle2])
+                    individual[vehicle1].remove(dest1)
+                    individual[vehicle2].remove(dest2)
+                    individual[vehicle1].insert(random.randint(0, len(individual[vehicle1])), dest2)
+                    individual[vehicle2].insert(random.randint(0, len(individual[vehicle2])), dest1)
+
+            else: # Move a destination to randomly selected vehicle
+                vehicle_from = random.randint(0, self.num_vehicles - 1)
+                if individual[vehicle_from]:  # Ensure the vehicle has at least one destination
+                    dest = random.choice(individual[vehicle_from])
+                    individual[vehicle_from].remove(dest)
+                    vehicle_to = random.randint(0, self.num_vehicles - 1)
+                    individual[vehicle_to].insert(random.randint(0, len(individual[vehicle_to])), dest)
+        
+        return individual
+
+
+    def run(self) -> tuple:
         """Main loop of the genetic algorithm"""
 
         population = [self.create_individual() for _ in range(self.population_size)]
         
         for generation in range(self.generations):
             fitness_scores = [self.fitness(ind) for ind in population]
+            selection_probs = self.calculate_selection_probs(fitness_scores)
             new_population = []
             
             for _ in range(self.population_size):
-                parent1, parent2 = self.select_parents(population)
+                parent1, parent2 = self.select_parents(population, selection_probs)
                 offspring = self.crossover(parent1, parent2)
                 mutated_offspring = self.mutate(offspring)
                 new_population.append(mutated_offspring)
