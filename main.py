@@ -3,26 +3,22 @@ import numpy as np
 
 def main():
     # Example distance matrix (symmetric, with zeros on the diagonal)
-    distance_matrix = np.array([[0, 10, 20, 30, 40],
-                                [10, 0, 15, 25, 35],
-                                [20, 15, 0, 35, 45],
-                                [30, 25, 35, 0, 50],
-                                [40, 35, 45, 50, 0]])
+    distance_matrix = np.array([[0, 15, 20, 35, 20],
+                                [15, 0, 15, 70, 55],
+                                [20, 15, 0, 90, 85],
+                                [35, 70, 90, 0, 10],
+                                [20, 55, 85, 10, 0]])
     
-    num_vehicles = 2
-    population_size = 50
-    generations = 100
-    mutation_rate = 0.01
+    num_vehicles = 3
+    population_size = 10
+    generations = 50
+    mutation_rate = 0.1
 
     gen_algorithm = GeneticAlgorithm(distance_matrix, num_vehicles, population_size, generations, mutation_rate)
-    
-    parent_1 = gen_algorithm.create_individual()
-    parent_2 = gen_algorithm.create_individual()
-    offspring = gen_algorithm.crossover(parent_1, parent_2)
+    best = gen_algorithm.run()
 
-    print("Parent 1:", parent_1)
-    print("Parent 2:", parent_2)
-    print("Offspring:", offspring)
+    print(best)
+    
 
 if __name__ == "__main__":
     main()

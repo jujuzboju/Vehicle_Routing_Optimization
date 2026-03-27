@@ -60,11 +60,15 @@ class GeneticAlgorithm:
 
     def select_parents(self, population: list, selection_probs: list) -> tuple[tuple, tuple]:
         """Select parents based on fitness"""
+        population = population.copy()
+        selection_probs = selection_probs.copy()
 
         parent1_idx = random.choices(range(len(population)), weights=selection_probs)[0]
-        parent2_idx = random.choices(range(len(population)), weights=selection_probs)[0]
-
         parent1 = population[parent1_idx]
+
+        population.pop(parent1_idx)
+        selection_probs.pop(parent1_idx)
+        parent2_idx = random.choices(range(len(population)), weights=selection_probs)[0]
         parent2 = population[parent2_idx]
 
         return parent1, parent2
@@ -75,7 +79,6 @@ class GeneticAlgorithm:
         offspring = tuple([] for _ in range(self.num_vehicles))
 
         split_point = random.randint(2, self.num_destinations)
-        print(f"Split point: {split_point}")
 
         for vehicle in range(self.num_vehicles):
             for dest in parent1[vehicle]:
@@ -112,24 +115,38 @@ class GeneticAlgorithm:
         
         return individual
 
+    def next_generation(self, population: list) -> list:
+        """Create the next generation of the population"""
 
-    def run(self) -> tuple:
+        fitness_scores = [self.fitness(ind) for ind in population]
+        selection_probs = self.calculate_selection_probs(fitness_scores)
+        new_population = []
+        
+        for _ in range(self.population_size):
+            parent1, parent2 = self.select_parents(population, selection_probs)
+            offspring = self.crossover(parent1, parent2)
+            mutated_offspring = self.mutate(offspring)
+            new_population.append(mutated_offspring)
+
+        return new_population
+
+
+    def run(self) -> tuple[tuple, int]:
         """Main loop of the genetic algorithm"""
 
+        #TODO: Implement early stopping
+
         population = [self.create_individual() for _ in range(self.population_size)]
+        best_individual = max(population, key=self.fitness)
+        best_individual = (best_individual, self.fitness(best_individual))
         
         for generation in range(self.generations):
-            fitness_scores = [self.fitness(ind) for ind in population]
-            selection_probs = self.calculate_selection_probs(fitness_scores)
-            new_population = []
-            
-            for _ in range(self.population_size):
-                parent1, parent2 = self.select_parents(population, selection_probs)
-                offspring = self.crossover(parent1, parent2)
-                mutated_offspring = self.mutate(offspring)
-                new_population.append(mutated_offspring)
-            
-            population = new_population
+
+            population = self.next_generation(population)
+
+            best_from_generation = max(population, key=self.fitness)
+            best_from_generation = (best_from_generation, self.fitness(best_from_generation))
+            if best_from_generation[1] > best_individual[1]:
+                best_individual = best_from_generation
         
-        best_individual = max(population, key=self.fitness)
         return best_individual
