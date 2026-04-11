@@ -3,11 +3,14 @@ import random
 
 class GeneticAlgorithm:
     
-
-    def __init__(self, distance_matrix: np.ndarray, num_vehicles: int, population_size: int, generations: int, mutation_rate: float):
+    def __init__(self, distance_matrix: np.ndarray, depot, customers, vehicles: list, population_size: int, generations: int, mutation_rate: float):
         self.distance_matrix = distance_matrix
+        #czy to dalej potrzebne jesli depot jest osobnym customer
         self.num_destinations = distance_matrix.shape[0] - 1  # Exclude the depot
-        self.num_vehicles = num_vehicles
+        self.vehicles = vehicles
+        self.num_vehicles = len(vehicles)
+        self.depot = depot
+        self.customers = customers
         self.population_size = population_size
         self.generations = generations
         self.mutation_rate = mutation_rate
@@ -15,9 +18,8 @@ class GeneticAlgorithm:
     def create_individual(self) -> tuple:
         """Create a random individual
         retuns a list of vehicles, each containing a list of destinations in the order they will be visited"""
-
         individual = tuple([] for _ in range(self.num_vehicles))
-        destinations = list(range(1, self.num_destinations + 1))  # Exclude the depot
+        destinations = list(range(0, self.num_destinations + 1))  # Exclude the depot
         random.shuffle(destinations)
 
         for dest in destinations:
@@ -30,22 +32,29 @@ class GeneticAlgorithm:
         """Evaluate the fitness of an individual"""
 
         total_distance = 0
+        penalty = 0
         
-        for vehicle in individual:
+        for i, vehicle in enumerate(individual):
             if not vehicle:  # Skip empty routes
                 continue
             
             # Start from the depot
             current_location = 0
+            load = 0
+            vehicle = self.vehicles[i]
             
-            for dest in vehicle:
+            for dest in vehicle.route:
+                load = load + self.customers[dest].delivery
                 total_distance += self.distance_matrix[current_location][dest]
                 current_location = dest
             
             # Return to the depot
             total_distance += self.distance_matrix[current_location][0]
+
+            if load > vehicle.capacity:
+                penalty = penalty +1000
         
-        return -total_distance
+        return -(total_distance+penalty)
     
     def calculate_selection_probs(self, fitness_scores: list) -> list:
         """Calculate selection probabilities based on fitness scores."""
