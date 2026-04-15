@@ -18,7 +18,7 @@ class GeneticAlgorithm:
         """Create a random individual
         retuns a list of vehicles, each containing a list of destinations in the order they will be visited"""
         individual = tuple([] for _ in range(self.num_vehicles))
-        destinations = list(range(0, self.num_destinations + 1))  # Exclude the depot
+        destinations = list(range(1, self.num_destinations + 1))  # Exclude the depot
         random.shuffle(destinations)
 
         for dest in destinations:
