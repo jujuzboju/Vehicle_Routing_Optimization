@@ -47,7 +47,8 @@ class GeneticAlgorithm:
                     load = self.customers[dest - 1].delivery  # Reset load after returning to depot
                 else:
                     total_distance += self.distance_matrix[current_location][dest]
-                    current_location = dest
+                    
+                current_location = dest
             
             # Return to the depot
             total_distance += self.distance_matrix[current_location][0]
