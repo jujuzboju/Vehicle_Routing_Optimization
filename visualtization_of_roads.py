@@ -1,24 +1,68 @@
 import matplotlib.pyplot as plt
-def road_for_vehicles(depot, customers, solution):
+def road_for_vehicles(customers, solution,vehicles):
     colors = ["red", "blue", "green", "orange"]
+    depot = customers[0]
+    plt.figure()
     for i, route in enumerate(solution):
-        x = [depot.x]
-        y = [depot.y]
+        color = colors[i%len(colors)]
+        capacity = vehicles[i].capacity
+        trips = []
+        current_trip = []
+        load = 0
         for customer_id in route:
-            x.append(customers[customer_id - 1].x)
-            y.append(customers[customer_id - 1].y)
+            demand = customers[customer_id].delivery
+            if load + demand > capacity:
+                trips.append(current_trip)
+                current_trip = []
+                load = 0
 
-        x.append(depot.x)
-        y.append(depot.y)
+            current_trip.append(customer_id)
+            load += demand
+        if current_trip:
+            trips.append(current_trip)
+        for trip in trips:
+            prev = depot
 
-        plt.plot(x,y, marker='o', color =colors[i%len(colors)], label = f"Vehicle {i}")
+            for customer_id in trip:
+                current = customers[customer_id]
 
+                plt.annotate(
+                    "",
+                    xy=(current.x, current.y),
+                    xytext=(prev.x, prev.y),
+                    arrowprops=dict(
+                        arrowstyle="->",
+                        color=color,
+                        linestyle="--",
+                        lw=2
+                    )
+                )
+
+                prev = current
+
+            # powrót do depotu
+            plt.annotate(
+                "",
+                xy=(depot.x, depot.y),
+                xytext=(prev.x, prev.y),
+                arrowprops=dict(
+                    arrowstyle="->",
+                    color=color,
+                    linestyle="--",
+                    lw=2
+                )
+            )
+
+    # punkty
     for c in customers:
-        plt.text(c.x, c.y, str(c.id))
+        plt.scatter(c.x, c.y, color="black")
+        plt.text(c.x + 1, c.y + 1, str(c.id))
 
-    plt.scatter(depot.x, depot.y, c="black", s=120, label="Depot")
+    plt.scatter(depot.x, depot.y, c="black", s=150, marker="s", label="Depot")
 
-    plt.legend()
+    plt.title("VRP Solution (poprawne trasy)")
     plt.grid(True)
-    plt.title("VRP Solution")
+    plt.legend()
+    plt.axis("equal")
     plt.show()
+            

@@ -5,40 +5,35 @@ from customers_depot_graph import Customers_depot
 from visualtization_of_roads import road_for_vehicles
 import numpy as np
 
-def create_distance_matrix(store, clients):
-    n = len(clients) + 1
+def create_distance_matrix(clients):
+    n = len(clients)
     matrix = np.zeros((n,n))
 
     for i in range(n):
         for j in range(n):
-            if i == 0:
-                matrix[i][j] = store.distance_to(clients[j-1])
-            elif j == 0:
-                matrix[i][j] = clients[i-1].distance_to(store)
-            else:
-                matrix[i][j] = clients[i-1].distance_to(clients[j-1])
+            matrix[i][j] = clients[i].distance_to(clients[j])
     return matrix
 
 def main():
 
-    #depot
-    depot = Customer(0,0,0,0)
-    #vehicles
-    vehicles = [Vehicle(0,5,depot),
-                Vehicle(1,5,depot),
-                Vehicle(2,5,depot)]
     #customers
-    customers = [Customer (1,50,50,1),
-                Customer (2,10,20,2),
-                Customer (3,20,40,1),
-                Customer (4,60,70,3),
-                Customer (5,80,10,2)]
+    customers = [Customer(0,0,0,0),
+                Customer (1,50,50,2),
+                Customer (2,10,20,4),
+                Customer (3,-20,40,3),
+                Customer (4,60,70,1),
+                Customer (5,80,10,3)]
+    depot = customers[0]
+    #vehicles
+    vehicles = [Vehicle(0,7,depot),
+                Vehicle(1,6,depot),
+                Vehicle(2,5,depot)]
 
     #matrix of the customers
-    distance_matrix = create_distance_matrix(depot, customers)
+    distance_matrix = create_distance_matrix(customers)
     print(distance_matrix)
     #plot of the customers
-    Customers_depot(depot, customers)
+    Customers_depot(customers)
 
     population_size = 10
     generations = 50
@@ -50,10 +45,14 @@ def main():
     print(best)
     solution, fitness = best
 
-    road_for_vehicles(depot, customers, solution)
+    road_for_vehicles(customers, solution,vehicles)
 
     for i, route in enumerate(solution):
-        print(f"Vehicle {i}: depot -> {route} -> depot")
+        vehicle = vehicles[i]
+        vehicle.make_route(route, customers)
+        print(f"\nVehicle {i}")
+        for trip in vehicle.route:
+            print(f"Vehicle {i}: depot -> {trip} -> depot")
   
 
 if __name__ == "__main__":
