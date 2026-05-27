@@ -87,8 +87,7 @@ class GeneticAlgorithm:
             vehicle = random.randint(0, self.num_vehicles - 1)
             routes[vehicle].append(dest)
 
-<<<<<<< HEAD
-        return individual
+        return routes
     
     def vehicle_fuel_cost(self, vehicle_idx: int, route: list) -> float:
 
@@ -123,36 +122,31 @@ class GeneticAlgorithm:
         total_fuel_used += fuel_used
 
         return total_fuel_used
-=======
-        return routes
->>>>>>> ed0837c77d60d0866e851abed67f933f796f2dac
 
     def read_giant_route_notation(self, giant_route: list, route_lengths: list) -> tuple:
         """Convert giant route notation to individual"""
 
-<<<<<<< HEAD
-        total_fuel = 0
+        # total_fuel = 0
         
-        for i, vehicle_route in enumerate(individual):
-            if not vehicle_route:  # Skip empty routes
-                continue
+        # for i, vehicle_route in enumerate(individual):
+        #     if not vehicle_route:  # Skip empty routes
+        #         continue
                       
-            total_fuel += self.vehicle_fuel_cost(i, vehicle_route)
-            # for dest in vehicle:
-            #     load += self.customers[dest - 1].delivery
-            #     if load > self.vehicles[i].capacity: # If load would exceed capacity
-            #         total_distance += self.distance_matrix[current_location][0] + self.distance_matrix[0][dest]  # Return to depot and go to destination
-            #         load = self.customers[dest - 1].delivery  # Reset load after returning to depot
-            #     else:
-            #         total_distance += self.distance_matrix[current_location][dest]
+        #     total_fuel += self.vehicle_fuel_cost(i, vehicle_route)
+        #     # for dest in vehicle:
+        #     #     load += self.customers[dest - 1].delivery
+        #     #     if load > self.vehicles[i].capacity: # If load would exceed capacity
+        #     #         total_distance += self.distance_matrix[current_location][0] + self.distance_matrix[0][dest]  # Return to depot and go to destination
+        #     #         load = self.customers[dest - 1].delivery  # Reset load after returning to depot
+        #     #     else:
+        #     #         total_distance += self.distance_matrix[current_location][dest]
                     
-            #     current_location = dest
+        #     #     current_location = dest
             
-            # # Return to the depot
-            # total_distance += self.distance_matrix[current_location][0]
+        #     # # Return to the depot
+        #     # total_distance += self.distance_matrix[current_location][0]
         
-        return -(total_fuel)  # We want to minimize fuel, so we return the negative
-=======
+        # return -(total_fuel)  # We want to minimize fuel, so we return the negative
         if len(giant_route) != self.num_destinations:
             raise ValueError("Giant route length does not match number of destinations")
         if sum(route_lengths) != self.num_destinations:
@@ -166,7 +160,6 @@ class GeneticAlgorithm:
             sum_route_length += route_lengths[vehicle_idx]
 
         return tuple(routes)
->>>>>>> ed0837c77d60d0866e851abed67f933f796f2dac
     
     def calculate_selection_probs(self, fitness_scores: list) -> list:
         """Calculate selection probabilities based on fitness scores."""
