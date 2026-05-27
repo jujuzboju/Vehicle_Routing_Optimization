@@ -1,6 +1,7 @@
 import numpy as np
 import random
 from class_customer import Customer
+from class_vehicle import Vehicle
 
 class GeneticAlgorithm:
     
@@ -26,34 +27,65 @@ class GeneticAlgorithm:
             individual[vehicle].append(dest)
 
         return individual
+    
+    def vehicle_fuel_cost(self, vehicle_idx: int, route: list) -> float:
+
+        vehicle = self.vehicles[vehicle_idx]
+
+        fuel = vehicle.fuel  # starting fuel
+        load = 0
+        total_fuel_used = 0
+
+        current = 0  # depot
+
+        for dest in route:
+
+            load += self.customers[dest - 1].delivery
+
+            distance = self.distance_matrix[current][dest]
+
+            # fuel increases with load
+            consumption_per_km = (vehicle.average_burning + load) / 100
+
+            fuel_used = distance * consumption_per_km
+
+            total_fuel_used += fuel_used
+            fuel -= fuel_used
+
+            current = dest
+
+        # return to depot
+        distance_back = self.distance_matrix[current][0]
+        fuel_used = distance_back * (vehicle.average_burning / 100)
+
+        total_fuel_used += fuel_used
+
+        return total_fuel_used
 
     def fitness(self, individual: tuple) -> float:
         """Evaluate the fitness of an individual"""
 
-        total_distance = 0
+        total_fuel = 0
         
-        for i, vehicle in enumerate(individual):
-            if not vehicle:  # Skip empty routes
+        for i, vehicle_route in enumerate(individual):
+            if not vehicle_route:  # Skip empty routes
                 continue
-            
-            # Start from the depot
-            current_location = 0
-            load = 0
-            
-            for dest in vehicle:
-                load += self.customers[dest - 1].delivery
-                if load > self.vehicles[i].capacity: # If load would exceed capacity
-                    total_distance += self.distance_matrix[current_location][0] + self.distance_matrix[0][dest]  # Return to depot and go to destination
-                    load = self.customers[dest - 1].delivery  # Reset load after returning to depot
-                else:
-                    total_distance += self.distance_matrix[current_location][dest]
+                      
+            total_fuel += self.vehicle_fuel_cost(i, vehicle_route)
+            # for dest in vehicle:
+            #     load += self.customers[dest - 1].delivery
+            #     if load > self.vehicles[i].capacity: # If load would exceed capacity
+            #         total_distance += self.distance_matrix[current_location][0] + self.distance_matrix[0][dest]  # Return to depot and go to destination
+            #         load = self.customers[dest - 1].delivery  # Reset load after returning to depot
+            #     else:
+            #         total_distance += self.distance_matrix[current_location][dest]
                     
-                current_location = dest
+            #     current_location = dest
             
-            # Return to the depot
-            total_distance += self.distance_matrix[current_location][0]
+            # # Return to the depot
+            # total_distance += self.distance_matrix[current_location][0]
         
-        return -(total_distance)
+        return -(total_fuel)  # We want to minimize fuel, so we return the negative
     
     def calculate_selection_probs(self, fitness_scores: list) -> list:
         """Calculate selection probabilities based on fitness scores."""
