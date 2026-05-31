@@ -92,27 +92,21 @@ class GeneticAlgorithm:
     def vehicle_fuel_cost(self, vehicle_idx: int, route: list) -> float:
 
         vehicle = self.vehicles[vehicle_idx]
-
-        fuel = vehicle.fuel  # starting fuel
+        fuel = vehicle.fuel  #starting fuel
         load = 0
         total_fuel_used = 0
-
-        current = 0  # depot
+        current = 0  #depot
 
         for dest in route:
 
             load += self.customers[dest - 1].delivery
-
             distance = self.distance_matrix[current][dest]
 
             # fuel increases with load
             consumption_per_km = (vehicle.average_burning + load) / 100
-
             fuel_used = distance * consumption_per_km
-
             total_fuel_used += fuel_used
             fuel -= fuel_used
-
             current = dest
 
         # return to depot

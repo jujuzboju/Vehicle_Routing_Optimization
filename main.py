@@ -1,13 +1,13 @@
 import random
-
+import numpy as np
 from matplotlib import colors
 from matplotlib.pylab import norm
+from fuel_consumption import fuel_consumption_visualization, fuel_profile_visualization
 from genetic_agorithm import GeneticAlgorithm
 from class_vehicle import Vehicle
 from class_customer import Customer
 from customers_depot_graph import Customers_depot
 from visualtization_of_roads import road_for_vehicles
-import numpy as np
 import matplotlib.pyplot as plt
 
 def create_distance_matrix(clients):
@@ -22,13 +22,16 @@ def create_distance_matrix(clients):
 def main():
     
     #customers
-    customers = [Customer(0,0,0,0),]
-    m = random.randint(2, 15)
+    customers = [Customer(0,0,0,0, 'depot'),]
+    m = random.randint(5, 15)
     for n in range (1,m):
         x = random.randint(-100,100)
         y = random.randint(-100,100)
         delivery = random.randint(1,5)
-        customers.append(Customer(n,x,y,delivery))
+        customers.append(Customer(n,x,y,delivery, 'customer'))
+    #stacja paliw
+    customers.append(Customer(m,-50,-50,0,'fuel_station'))
+    customers.append(Customer(m+1,50,50,0,'fuel_station'))
     #depot
     depot = customers[0]
     print("Customers:")
@@ -48,6 +51,7 @@ def main():
     distance_matrix = create_distance_matrix(customers)
     #print(distance_matrix)
     #plot of the customers
+    #types = ["depot", "customer", "fuel_station"]
     Customers_depot(customers)
 
     population_size = 10
@@ -60,25 +64,9 @@ def main():
     print(best)
     solution, fitness = best
 
-    #temp  visualitzation of fuel consumption
-    fuel_per_vehicle = []
-
-    for i, route in enumerate(solution):
-        fuel = gen_algorithm.vehicle_fuel_cost(i, route)
-        fuel_per_vehicle.append(fuel)
-    fuel_per_vehicle = np.array(fuel_per_vehicle)
-
-    # normalize 0 → 1
-    norm = (fuel_per_vehicle - fuel_per_vehicle.min()) / (fuel_per_vehicle.max() - fuel_per_vehicle.min() + 1e-9)
-
-    colors = plt.cm.RdYlGn_r(norm)  # red = high fuel, green = low fuel
-    plt.bar(range(len(fuel_per_vehicle)), fuel_per_vehicle, color=colors)
-    plt.xlabel("Vehicle ID")
-    plt.ylabel("Fuel consumption")
-    plt.title("Fuel consumption per vehicle")
-    plt.show()
-
-    road_for_vehicles(customers, solution,vehicles)
+    road_for_vehicles(customers, solution, vehicles)
+    fuel_consumption_visualization(solution, gen_algorithm, customers)
+    fuel_profile_visualization(solution, gen_algorithm)
 
     for i, route in enumerate(solution):
         vehicle = vehicles[i]
