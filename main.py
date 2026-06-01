@@ -21,17 +21,38 @@ def create_distance_matrix(clients):
 
 def main():
     
-    #customers
-    customers = [Customer(0,0,0,0, 'depot'),]
-    m = random.randint(5, 15)
-    for n in range (1,m):
-        x = random.randint(-100,100)
-        y = random.randint(-100,100)
-        delivery = random.randint(1,5)
-        customers.append(Customer(n,x,y,delivery, 'customer'))
-    #stacja paliw
-    customers.append(Customer(m,-50,-50,0,'fuel_station'))
-    customers.append(Customer(m+1,50,50,0,'fuel_station'))
+    print("Option 1: Use list of depot, customers and fuel stations" \
+    "nOption 2: Generate random customers with depot and fuel stations")
+    option = int(input("Choose option (1 or 2): "))
+    if option == 1:
+        #list of customers
+        customers = [Customer(0,0,0,0, 'depot'),
+                    Customer(1,20,30,2,'customer'),
+                    Customer(2,-40,50,3,'customer'),
+                    Customer(3,60,-20,1,'customer'),
+                    Customer(4,-10,-40,4,'customer'),
+                    Customer(5,30,10,2,'customer'),
+                    Customer(6,-50,-30,3,'customer'),
+                    Customer(7,10,-50,1,'customer'),
+                    Customer(8,-20,20,4,'customer'),
+                    Customer(9,40,-10,2,'customer'),
+                    Customer(10,-30,40,3,'customer'),
+                    Customer(11,-50,-50,1,'fuel_station'),
+                    Customer(12,50,50,0,'fuel_station')]
+    elif option == 2:
+        #depot
+        customers = [Customer(0,0,0,0, 'depot'),]
+        #customers random
+        m = random.randint(5, 15)
+        for n in range (1,m):
+            x = random.randint(-100,100)
+            y = random.randint(-100,100)
+            delivery = random.randint(1,5)
+            customers.append(Customer(n,x,y,delivery, 'customer'))
+        #stacja paliw
+        customers.append(Customer(m,-50,-50,0,'fuel_station'))
+        customers.append(Customer(m+1,50,50,0,'fuel_station'))
+
     #depot
     depot = customers[0]
     print("Customers:")
@@ -46,7 +67,6 @@ def main():
                 Vehicle(4,5,depot, 60, 8),
                 Vehicle(5,5,depot, 60, 8),]
     
-
     #matrix of the customers
     distance_matrix = create_distance_matrix(customers)
     #print(distance_matrix)
