@@ -60,12 +60,9 @@ def main():
         print(f"  {customer.id}: ({customer.x}, {customer.y}) - Delivery: {customer.delivery}")
 
     #vehicles
-    vehicles = [Vehicle(0,7,depot, 30, 10),
-                Vehicle(1,7,depot, 30, 10),
-                Vehicle(2,7,depot, 30, 10),
+    vehicles = [Vehicle(0,7,depot, 25, 10),
                 Vehicle(3,5,depot, 20, 8),
-                Vehicle(4,5,depot, 20, 8),
-                Vehicle(5,5,depot, 20, 8),]
+                Vehicle(4,5,depot, 20, 8)]
     
     #matrix of the customers
     distance_matrix = create_distance_matrix(customers)
@@ -76,9 +73,9 @@ def main():
 
     population_size = 100
     generations = 1000
-    mutation_rate = 0.1
+    mutation_rate = 0.3
       
-    gen_algorithm = GeneticAlgorithm(distance_matrix, customers, vehicles, population_size, generations, mutation_rate)
+    gen_algorithm = GeneticAlgorithm(distance_matrix, customers, vehicles, population_size, generations, mutation_rate, station_insertion_rate=0.3, debug=True)
     best = gen_algorithm.run()
 
     print(best)

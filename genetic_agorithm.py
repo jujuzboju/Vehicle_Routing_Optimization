@@ -29,6 +29,7 @@ class GeneticAlgorithm:
             total_distance = 0
             total_fuel_cost = 0
             penalty = 0
+            negative_fuel_penalty = False
             
             for i, vehicle in enumerate(self.routes):
                 if not vehicle:  # Skip empty routes
@@ -44,13 +45,13 @@ class GeneticAlgorithm:
                     load += customers[dest].delivery
                     if load > vehicles[i].capacity: # If load would exceed capacity
                         added_distance = distance_matrix[current_location][0]
-                        fuel_used_since_last_refil += added_distance * (vehicles[i].average_burning + load / 100)
+                        fuel_used_since_last_refil += added_distance * (vehicles[i].average_burning / 100)
                         added_distance += distance_matrix[0][dest]  # Distance from depot to destination
                         load = customers[dest].delivery  # Reset load after returning to depot
                         fuel_used_since_last_refil += distance_matrix[0][dest] * (vehicles[i].average_burning / 100)
                     else:
                         added_distance = distance_matrix[current_location][dest]
-                        fuel_used_since_last_refil += added_distance * (vehicles[i].average_burning + load / 100)
+                        fuel_used_since_last_refil += added_distance * (vehicles[i].average_burning / 100)
 
                     total_distance += added_distance
                     
@@ -67,11 +68,13 @@ class GeneticAlgorithm:
 
                 for fuel_used in fuel_between_refils:
                     if fuel_used > vehicles[i].fuel:
-                        penalty += penalty_m * 100
+                        penalty += (fuel_used - vehicles[i].fuel) * penalty_m
+                        negative_fuel_penalty = True
                 
                 total_fuel_cost += max(0, sum(fuel_between_refils) - vehicles[i].fuel)
-                
-            
+
+            penalty += negative_fuel_penalty * penalty_m * 100
+
             return -(total_distance + total_fuel_cost + penalty)
         
         def get_fitness(self) -> float:
@@ -86,7 +89,8 @@ class GeneticAlgorithm:
         generations: int,
         mutation_rate: float = 0.1,
         double_split_rate: float = 0.5,
-        station_insertion_rate: float = 0.2
+        station_insertion_rate: float = 0.2,
+        debug: bool = False
     ):
         self.distance_matrix = distance_matrix
         self.num_destinations = distance_matrix.shape[0] - 1  # Exclude the depot
@@ -98,6 +102,7 @@ class GeneticAlgorithm:
         self.mutation_rate = mutation_rate
         self.double_split_rate = double_split_rate
         self.station_insertion_rate = station_insertion_rate
+        self.debug = debug
 
         self.penalty_multiplier = np.ceil(np.max(self.distance_matrix))
 
@@ -132,8 +137,7 @@ class GeneticAlgorithm:
             load += self.customers[dest].delivery
             distance = self.distance_matrix[current][dest]
 
-            # fuel increases with load
-            consumption_per_km = (vehicle.average_burning + load) / 100
+            consumption_per_km = vehicle.average_burning / 100
             fuel_used = distance * consumption_per_km
             total_fuel_used += fuel_used
             fuel -= fuel_used
@@ -212,9 +216,13 @@ class GeneticAlgorithm:
         parent2_remaining = [dest for dest in parent2_giant_route if (dest not in offspring_split_1 and dest not in offspring_split_2) and not self.customers[dest].type == "fuel_station"]
         for idx, dest in enumerate(parent2_giant_route):
             if self.customers[dest].type == "fuel_station" and idx in parent2_partial_idxs:
-                parent2_remaining.insert(idx - split_point_1, dest)
+                    parent2_remaining.insert(idx - split_point_1, dest)
 
         offspring = offspring_split_1 + parent2_remaining + offspring_split_2
+
+        for idx, dest in enumerate(offspring): # Remove fuel stations that are next to each other
+            if self.customers[dest].type == "fuel_station" and idx > 0 and self.customers[offspring[idx - 1]].type == "fuel_station":
+                offspring.pop(idx)
 
         offspring_full_route_length = len(offspring)
 
@@ -251,21 +259,36 @@ class GeneticAlgorithm:
 
         while random.random() < self.mutation_rate:
             mutation_type = random.random()
-            if mutation_type < 0.5:  # swap two destinations
+            if mutation_type < 0.3:  # swap two destinations
                 dest1_idx, dest2_idx = random.sample(range(len(giant_route)), 2)
                 giant_route[dest1_idx], giant_route[dest2_idx] = giant_route[dest2_idx], giant_route[dest1_idx]
                 
-            elif mutation_type < 0.8:  # change route lengths
+            elif mutation_type < 0.6:  # change route lengths
                 vehicle_1_idx, vehicle_2_idx = random.sample(range(self.num_vehicles), 2)
                 if route_lengths[vehicle_1_idx] > 0:
                     route_lengths[vehicle_1_idx] -= 1
                     route_lengths[vehicle_2_idx] += 1
 
-            else:  # insert fuel station
+            elif mutation_type < 0.9:  # insert fuel station
                 station = random.choice([c.id for c in self.customers if c.type == 'fuel_station'])
                 insert_idx = random.randint(0, len(giant_route))
                 giant_route.insert(insert_idx, station)
-                route_lengths[0] += 1  # Add to the first vehicle's route length
+                for i in range(self.num_vehicles):
+                    if insert_idx <= sum(route_lengths[:i + 1]):
+                        route_lengths[i] += 1
+                        break
+
+            else:  # remove fuel station
+                fuel_station_idxs = [idx for idx, dest in enumerate(giant_route) if self.customers[dest].type == 'fuel_station']
+                if fuel_station_idxs:
+                    remove_idx = random.choice(fuel_station_idxs)
+                    giant_route.pop(remove_idx)
+                    for i in range(self.num_vehicles):
+                        if remove_idx < route_lengths[i]:
+                            route_lengths[i] -= 1
+                            break
+                        else:
+                            remove_idx -= route_lengths[i]
         
         return giant_route, route_lengths
 
@@ -307,5 +330,8 @@ class GeneticAlgorithm:
             best_from_generation = (best_from_generation, best_from_generation.get_fitness())
             if best_from_generation[1] > best_individual[1]:
                 best_individual = best_from_generation
+
+            if self.debug and (generation % 10 == 0 or generation == self.generations - 1):
+                print(f"Generation {generation + 1}, Best Individual: {best_from_generation[1]}")
         
         return best_individual[0].routes, best_individual[1]

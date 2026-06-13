@@ -34,9 +34,9 @@ def vehicle_fuel_profile(gen_algorithm, vehicle_idx, route):
 
     for dest in route:
 
-        load += gen_algorithm.customers[dest - 1].delivery
+        load += gen_algorithm.customers[dest].delivery
         distance = gen_algorithm.distance_matrix[current][dest]
-        consumption_per_km = (vehicle.average_burning + load) / 100
+        consumption_per_km = vehicle.average_burning / 100
 
         fuel_used = distance * consumption_per_km
 
