@@ -37,7 +37,7 @@ def main():
                     Customer(8,-20,20,4,'customer'),
                     Customer(9,40,-10,2,'customer'),
                     Customer(10,-30,40,3,'customer'),
-                    Customer(11,-50,-50,1,'fuel_station'),
+                    Customer(11,-50,-50,0,'fuel_station'),
                     Customer(12,50,50,0,'fuel_station')]
     elif option == 2:
         #depot
@@ -60,12 +60,12 @@ def main():
         print(f"  {customer.id}: ({customer.x}, {customer.y}) - Delivery: {customer.delivery}")
 
     #vehicles
-    vehicles = [Vehicle(0,7,depot, 90, 10),
-                Vehicle(1,7,depot, 90, 10),
-                Vehicle(2,7,depot, 90, 10),
-                Vehicle(3,5,depot, 60, 8),
-                Vehicle(4,5,depot, 60, 8),
-                Vehicle(5,5,depot, 60, 8),]
+    vehicles = [Vehicle(0,7,depot, 30, 10),
+                Vehicle(1,7,depot, 30, 10),
+                Vehicle(2,7,depot, 30, 10),
+                Vehicle(3,5,depot, 20, 8),
+                Vehicle(4,5,depot, 20, 8),
+                Vehicle(5,5,depot, 20, 8),]
     
     #matrix of the customers
     distance_matrix = create_distance_matrix(customers)
@@ -74,8 +74,8 @@ def main():
     #types = ["depot", "customer", "fuel_station"]
     Customers_depot(customers)
 
-    population_size = 10
-    generations = 50
+    population_size = 100
+    generations = 1000
     mutation_rate = 0.1
       
     gen_algorithm = GeneticAlgorithm(distance_matrix, customers, vehicles, population_size, generations, mutation_rate)

@@ -9,10 +9,8 @@ class GeneticAlgorithm:
         def __init__(self, routes: tuple, ga: 'GeneticAlgorithm'):
             self.routes = routes
             self.giant_route, self.route_lengths = self.make_giant_route_notation()
-            self.fitness = self.calculate_fitness(ga.customers, ga.vehicles, ga.distance_matrix)
+            self.fitness = self.calculate_fitness(ga.customers, ga.vehicles, ga.distance_matrix, ga.penalty_multiplier)
             self.ga = ga
-
-            self.refils = dict()
         
         def make_giant_route_notation(self) -> tuple[list, list]:
             """Convert individual to giant route notation"""
@@ -25,10 +23,12 @@ class GeneticAlgorithm:
 
             return giant_route, route_lengths
         
-        def calculate_fitness(self, customers: list, vehicles: list, distance_matrix: np.ndarray) -> float:
+        def calculate_fitness(self, customers: list, vehicles: list, distance_matrix: np.ndarray, penalty_m: int) -> float:
             """Evaluate the fitness of an individual"""
 
             total_distance = 0
+            total_fuel_cost = 0
+            penalty = 0
             
             for i, vehicle in enumerate(self.routes):
                 if not vehicle:  # Skip empty routes
@@ -37,21 +37,42 @@ class GeneticAlgorithm:
                 # Start from the depot
                 current_location = 0
                 load = 0
+                fuel_used_since_last_refil = 0
+                fuel_between_refils = []
                 
                 for dest in vehicle:
                     load += customers[dest].delivery
                     if load > vehicles[i].capacity: # If load would exceed capacity
-                        total_distance += distance_matrix[current_location][0] + distance_matrix[0][dest]  # Return to depot and go to destination
+                        added_distance = distance_matrix[current_location][0]
+                        fuel_used_since_last_refil += added_distance * (vehicles[i].average_burning + load / 100)
+                        added_distance += distance_matrix[0][dest]  # Distance from depot to destination
                         load = customers[dest].delivery  # Reset load after returning to depot
+                        fuel_used_since_last_refil += distance_matrix[0][dest] * (vehicles[i].average_burning / 100)
                     else:
-                        total_distance += distance_matrix[current_location][dest]
+                        added_distance = distance_matrix[current_location][dest]
+                        fuel_used_since_last_refil += added_distance * (vehicles[i].average_burning + load / 100)
+
+                    total_distance += added_distance
+                    
+
+                    if customers[dest].type == 'fuel_station':  # If the destination is a fuel station, refuel
+                        fuel_between_refils.append(fuel_used_since_last_refil)
+                        fuel_used_since_last_refil = 0
                         
                     current_location = dest
                 
                 # Return to the depot
                 total_distance += distance_matrix[current_location][0]
+                fuel_between_refils.append(fuel_used_since_last_refil + distance_matrix[current_location][0] * (vehicles[i].average_burning / 100))
+
+                for fuel_used in fuel_between_refils:
+                    if fuel_used > vehicles[i].fuel:
+                        penalty += penalty_m * 100
+                
+                total_fuel_cost += max(0, sum(fuel_between_refils) - vehicles[i].fuel)
+                
             
-            return -(total_distance)
+            return -(total_distance + total_fuel_cost + penalty)
         
         def get_fitness(self) -> float:
             return self.fitness
@@ -65,6 +86,7 @@ class GeneticAlgorithm:
         generations: int,
         mutation_rate: float = 0.1,
         double_split_rate: float = 0.5,
+        station_insertion_rate: float = 0.2
     ):
         self.distance_matrix = distance_matrix
         self.num_destinations = distance_matrix.shape[0] - 1  # Exclude the depot
@@ -75,6 +97,9 @@ class GeneticAlgorithm:
         self.generations = generations
         self.mutation_rate = mutation_rate
         self.double_split_rate = double_split_rate
+        self.station_insertion_rate = station_insertion_rate
+
+        self.penalty_multiplier = np.ceil(np.max(self.distance_matrix))
 
     def create_individual_routes(self) -> tuple:
         """Create a random individual
@@ -84,8 +109,13 @@ class GeneticAlgorithm:
         random.shuffle(destinations)
 
         for dest in destinations:
-            vehicle = random.randint(0, self.num_vehicles - 1)
-            routes[vehicle].append(dest)
+            if self.customers[dest].type == 'customer':
+                vehicle = random.randint(0, self.num_vehicles - 1)
+                routes[vehicle].append(dest)
+
+                if random.random() < self.station_insertion_rate:
+                    station = random.choice([c.id for c in self.customers if c.type == 'fuel_station'])
+                    routes[vehicle].append(station)
 
         return routes
     
@@ -99,7 +129,7 @@ class GeneticAlgorithm:
 
         for dest in route:
 
-            load += self.customers[dest - 1].delivery
+            load += self.customers[dest].delivery
             distance = self.distance_matrix[current][dest]
 
             # fuel increases with load
@@ -120,31 +150,8 @@ class GeneticAlgorithm:
     def read_giant_route_notation(self, giant_route: list, route_lengths: list) -> tuple:
         """Convert giant route notation to individual"""
 
-        # total_fuel = 0
-        
-        # for i, vehicle_route in enumerate(individual):
-        #     if not vehicle_route:  # Skip empty routes
-        #         continue
-                      
-        #     total_fuel += self.vehicle_fuel_cost(i, vehicle_route)
-        #     # for dest in vehicle:
-        #     #     load += self.customers[dest - 1].delivery
-        #     #     if load > self.vehicles[i].capacity: # If load would exceed capacity
-        #     #         total_distance += self.distance_matrix[current_location][0] + self.distance_matrix[0][dest]  # Return to depot and go to destination
-        #     #         load = self.customers[dest - 1].delivery  # Reset load after returning to depot
-        #     #     else:
-        #     #         total_distance += self.distance_matrix[current_location][dest]
-                    
-        #     #     current_location = dest
-            
-        #     # # Return to the depot
-        #     # total_distance += self.distance_matrix[current_location][0]
-        
-        # return -(total_fuel)  # We want to minimize fuel, so we return the negative
-        if len(giant_route) != self.num_destinations:
-            raise ValueError("Giant route length does not match number of destinations")
-        if sum(route_lengths) != self.num_destinations:
-            raise ValueError("Route lengths do not sum up to number of destinations")
+        if len(giant_route) != sum(route_lengths):
+            raise ValueError("Giant route length does not match sum of route lengths")
 
         routes = list([] for _ in range(self.num_vehicles))
         sum_route_length = 0
@@ -196,24 +203,40 @@ class GeneticAlgorithm:
             split_point_2 = random.randint(split_point_1 + 1, route_len)
             offspring_split_2 = parent1_giant_route[split_point_2:]
         else:
-            split_point = random.randint(2, route_len)
-            offspring_split_1 = parent1_giant_route[:split_point]
+            split_point_1 = random.randint(2, route_len)
+            offspring_split_1 = parent1_giant_route[:split_point_1]
             offspring_split_2 = []
+            split_point_2 = route_len
 
-        parent2_remaining = [dest for dest in parent2_giant_route if dest not in offspring_split_1 and dest not in offspring_split_2]
+        parent2_partial_idxs = range(split_point_1, min(split_point_2, len(parent2_giant_route)))
+        parent2_remaining = [dest for dest in parent2_giant_route if (dest not in offspring_split_1 and dest not in offspring_split_2) and not self.customers[dest].type == "fuel_station"]
+        for idx, dest in enumerate(parent2_giant_route):
+            if self.customers[dest].type == "fuel_station" and idx in parent2_partial_idxs:
+                parent2_remaining.insert(idx - split_point_1, dest)
+
         offspring = offspring_split_1 + parent2_remaining + offspring_split_2
+
+        offspring_full_route_length = len(offspring)
 
         # Route lengths crossover
         split_point = random.randint(0, self.num_vehicles - 1)
 
         offspring_route_lengths_1 = parent1_route_lengths[:split_point]
         offspring_route_lengths_2 = parent2_route_lengths[split_point + 1:]
-        missing_length = self.num_destinations - sum(offspring_route_lengths_1) - sum(offspring_route_lengths_2)
+        missing_length = offspring_full_route_length - sum(offspring_route_lengths_1) - sum(offspring_route_lengths_2)
 
         if missing_length < 0: # Correct for negative missing length due to crossover
-            l1_argmax = np.argmax(offspring_route_lengths_1)
-            l2_argmax = np.argmax(offspring_route_lengths_2)
-            if offspring_route_lengths_1[l1_argmax] > offspring_route_lengths_2[l2_argmax]:
+            l1_argmax, l2_argmax = None, None
+            if offspring_route_lengths_1:
+                l1_argmax = np.argmax(offspring_route_lengths_1)
+            if offspring_route_lengths_2:
+                l2_argmax = np.argmax(offspring_route_lengths_2)
+
+            if l1_argmax is None:
+                offspring_route_lengths_2[l2_argmax] += missing_length
+            elif l2_argmax is None:
+                offspring_route_lengths_1[l1_argmax] += missing_length
+            elif offspring_route_lengths_1[l1_argmax] > offspring_route_lengths_2[l2_argmax]:
                 offspring_route_lengths_1[l1_argmax] += missing_length
             else:
                 offspring_route_lengths_2[l2_argmax] += missing_length
@@ -227,15 +250,22 @@ class GeneticAlgorithm:
         """Mutate an individual based on the mutation rate"""
 
         while random.random() < self.mutation_rate:
-            if random.random() < 0.5: # Swap two destinations
+            mutation_type = random.random()
+            if mutation_type < 0.5:  # swap two destinations
                 dest1_idx, dest2_idx = random.sample(range(len(giant_route)), 2)
                 giant_route[dest1_idx], giant_route[dest2_idx] = giant_route[dest2_idx], giant_route[dest1_idx]
                 
-            else: # change random vechicle route length
+            elif mutation_type < 0.8:  # change route lengths
                 vehicle_1_idx, vehicle_2_idx = random.sample(range(self.num_vehicles), 2)
                 if route_lengths[vehicle_1_idx] > 0:
                     route_lengths[vehicle_1_idx] -= 1
                     route_lengths[vehicle_2_idx] += 1
+
+            else:  # insert fuel station
+                station = random.choice([c.id for c in self.customers if c.type == 'fuel_station'])
+                insert_idx = random.randint(0, len(giant_route))
+                giant_route.insert(insert_idx, station)
+                route_lengths[0] += 1  # Add to the first vehicle's route length
         
         return giant_route, route_lengths
 
