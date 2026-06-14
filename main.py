@@ -2,7 +2,7 @@ import random
 import numpy as np
 from matplotlib import colors
 from matplotlib.pylab import norm
-from fuel_consumption import fuel_consumption_visualization, fuel_profile_visualization
+from fuel_consumption import fuel_profile_visualization
 from genetic_agorithm import GeneticAlgorithm
 from class_vehicle import Vehicle
 from class_customer import Customer
@@ -61,8 +61,8 @@ def main():
 
     #vehicles
     vehicles = [Vehicle(0,7,depot, 25, 10),
-                Vehicle(3,5,depot, 20, 8),
-                Vehicle(4,5,depot, 20, 8)]
+                Vehicle(1,5,depot, 20, 8),
+                Vehicle(2,5,depot, 20, 8)]
     
     #matrix of the customers
     distance_matrix = create_distance_matrix(customers)
@@ -82,7 +82,6 @@ def main():
     solution, fitness = best
 
     road_for_vehicles(customers, solution, vehicles)
-    fuel_consumption_visualization(solution, gen_algorithm, customers)
     fuel_profile_visualization(solution, gen_algorithm)
 
     for i, route in enumerate(solution):

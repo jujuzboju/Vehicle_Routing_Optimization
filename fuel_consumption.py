@@ -1,31 +1,12 @@
 import matplotlib.pyplot as plt
 import numpy as np
-
 import genetic_agorithm
-def fuel_consumption_visualization(solution, gen_algorithm, customers):
-
-    #temp  visualitzation of fuel consumption
-    fuel_per_vehicle = []
-
-    for i, route in enumerate(solution):
-        fuel = gen_algorithm.vehicle_fuel_cost(i, route)
-        fuel_per_vehicle.append(fuel)
-    fuel_per_vehicle = np.array(fuel_per_vehicle)
-
-    # normalize 0 → 1
-    norm = (fuel_per_vehicle - fuel_per_vehicle.min()) / (fuel_per_vehicle.max() - fuel_per_vehicle.min() + 1e-9)
-
-    colors = plt.cm.RdYlGn_r(norm)  # red = high fuel, green = low fuel
-    plt.bar(range(len(fuel_per_vehicle)), fuel_per_vehicle, color=colors)
-    plt.xlabel("Vehicle ID")
-    plt.ylabel("Fuel consumption")
-    plt.title("Fuel consumption per vehicle")
-    plt.show()
 
 def vehicle_fuel_profile(gen_algorithm, vehicle_idx, route):
 
     vehicle = gen_algorithm.vehicles[vehicle_idx]
-    fuel = vehicle.fuel
+    max_fuel = vehicle.fuel
+    fuel = max_fuel
     load = 0
     current = 0
     fuel_history = [fuel]
@@ -34,7 +15,6 @@ def vehicle_fuel_profile(gen_algorithm, vehicle_idx, route):
 
     for dest in route:
 
-        load += gen_algorithm.customers[dest].delivery
         distance = gen_algorithm.distance_matrix[current][dest]
         consumption_per_km = vehicle.average_burning / 100
 
@@ -47,14 +27,18 @@ def vehicle_fuel_profile(gen_algorithm, vehicle_idx, route):
         distance_history.append(total_distance)
         fuel_history.append(fuel)
 
+        #refill if destination is a fuel station
+        if gen_algorithm.customers[dest].type == "fuel_station":
+            fuel = max_fuel
+            distance_history.append(total_distance)
+            fuel_history.append(fuel)
+
         current = dest
 
     # powrót do depotu
     distance_back = gen_algorithm.distance_matrix[current][0]
 
-    fuel_used = distance_back * (
-        vehicle.average_burning / 100
-    )
+    fuel_used = distance_back * (vehicle.average_burning / 100)
 
     fuel -= fuel_used
 
@@ -68,7 +52,7 @@ def vehicle_fuel_profile(gen_algorithm, vehicle_idx, route):
 def fuel_profile_visualization(solution, gen_algorithm):
 
     plt.figure(figsize=(10, 6))
-
+    colors = ["red", "blue", "green", "orange", "purple", "cyan"]
     for vehicle_idx, route in enumerate(solution):
 
         distance, fuel = (vehicle_fuel_profile(
@@ -83,6 +67,7 @@ def fuel_profile_visualization(solution, gen_algorithm):
             fuel,
             marker="o",
             linewidth=2,
+            color=colors[vehicle_idx % len(colors)],
             label=f"Vehicle {vehicle_idx}"
         )
 
