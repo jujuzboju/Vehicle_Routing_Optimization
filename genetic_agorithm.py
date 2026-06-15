@@ -73,7 +73,7 @@ class GeneticAlgorithm:
                 
                 total_fuel_cost += max(0, sum(fuel_between_refils) - vehicles[i].fuel)
 
-            penalty += negative_fuel_penalty * penalty_m * 100
+            penalty += negative_fuel_penalty * penalty_m * len(customers)
 
             return -(total_distance + total_fuel_cost + penalty)
         
@@ -90,6 +90,8 @@ class GeneticAlgorithm:
         mutation_rate: float = 0.1,
         double_split_rate: float = 0.5,
         station_insertion_rate: float = 0.2,
+        elite_size: int | None = None,
+        early_stopping_rounds: int = 100,
         debug: bool = False
     ):
         self.distance_matrix = distance_matrix
@@ -102,6 +104,11 @@ class GeneticAlgorithm:
         self.mutation_rate = mutation_rate
         self.double_split_rate = double_split_rate
         self.station_insertion_rate = station_insertion_rate
+        self.early_stopping_rounds = early_stopping_rounds
+        if elite_size is None:
+            self.elite_size = max(1, population_size // 20)  # Default to top 5% of the population
+        else:
+            self.elite_size = elite_size
         self.debug = debug
 
         self.penalty_multiplier = np.ceil(np.max(self.distance_matrix))
@@ -297,9 +304,10 @@ class GeneticAlgorithm:
 
         fitness_scores = [ind.get_fitness() for ind in population]
         selection_probs = self.calculate_selection_probs(fitness_scores)
-        new_population = []
+        elite_individuals = sorted(population, key=lambda ind: ind.get_fitness(), reverse=True)[:self.elite_size]
+        new_population = elite_individuals.copy()
         
-        for _ in range(self.population_size):
+        for _ in range(self.population_size - len(new_population)):
             parent1, parent2 = self.select_parents(population, selection_probs)
             offspring_route, offspring_route_lengths = self.crossover(parent1.giant_route, parent1.route_lengths, parent2.giant_route, parent2.route_lengths)
             mutated_offspring_route, mutated_offspring_route_lengths = self.mutate(offspring_route, offspring_route_lengths)
@@ -313,25 +321,35 @@ class GeneticAlgorithm:
         return new_population
 
 
-    def run(self) -> tuple[tuple, int]:
+    def run(self) -> tuple[tuple, int, list[float]]:
         """Main loop of the genetic algorithm"""
-
-        #TODO: Implement early stopping
 
         population = [self.Individual(self.create_individual_routes(), self) for _ in range(self.population_size)]
         best_individual = max(population, key=lambda ind: ind.get_fitness())
         best_individual = (best_individual, best_individual.get_fitness())
+
+        stop_counter = 0
+        cost_history = []
         
         for generation in range(self.generations):
-
+            
             population = self.next_generation(population)
 
             best_from_generation = max(population, key=lambda ind: ind.get_fitness())
             best_from_generation = (best_from_generation, best_from_generation.get_fitness())
             if best_from_generation[1] > best_individual[1]:
                 best_individual = best_from_generation
+                stop_counter = 0
+            else:
+                stop_counter += 1
 
             if self.debug and (generation % 10 == 0 or generation == self.generations - 1):
                 print(f"Generation {generation + 1}, Best Individual: {best_from_generation[1]}")
+
+            cost_history.append(-best_individual[1])
+            if stop_counter >= self.early_stopping_rounds:
+                if self.debug:
+                    print(f"Early stopping at generation {generation + 1}.")
+                break
         
-        return best_individual[0].routes, best_individual[1]
+        return best_individual[0].routes, best_individual[1], cost_history
