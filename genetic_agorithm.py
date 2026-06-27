@@ -90,7 +90,7 @@ class GeneticAlgorithm:
         mutation_rate: float = 0.1,
         double_split_rate: float = 0.5,
         station_insertion_rate: float = 0.2,
-        elite_size: int | None = None,
+        elite_size_percent: float = 0.0,
         early_stopping_rounds: int = 100,
         debug: bool = False
     ):
@@ -105,10 +105,7 @@ class GeneticAlgorithm:
         self.double_split_rate = double_split_rate
         self.station_insertion_rate = station_insertion_rate
         self.early_stopping_rounds = early_stopping_rounds
-        if elite_size is None:
-            self.elite_size = max(1, population_size // 20)  # Default to top 5% of the population
-        else:
-            self.elite_size = elite_size
+        self.elite_size = int(self.population_size * elite_size_percent)
         self.debug = debug
 
         self.penalty_multiplier = np.ceil(np.max(self.distance_matrix))
@@ -351,5 +348,8 @@ class GeneticAlgorithm:
                 if self.debug:
                     print(f"Early stopping at generation {generation + 1}.")
                 break
+
+        if self.debug:
+            print("Finished running Genetic Algorithm.")
         
         return best_individual[0].routes, best_individual[1], cost_history

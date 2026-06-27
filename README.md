@@ -1,16 +1,22 @@
+
 # vehicle_routing_optimization
 
--~~Giant tour~~
--paliwo
--~~podwójne podziały (na części osobników)~~
--funkcja celu na koszcie
--losowe lokacje z przedziałów, pojazdy na stałe
+A Python project that solves a vehicle routing problem using a genetic algorithm. The scenario includes vehicle capacity and fuel constraints. The customers graph may include fuel stations for refueling.
+The cost function minimizes total distance traveled and fuel purchased at stations.
 
-Podejście do paliwa:
-Jeżeli odległość do najbliższej stacji po następnej dostawie jest większa niż odległość do jeszcze kolejnej dostawy to kieruj się na stację
+Requirements
+- Python 3.8 or newer
+- numpy
+- matplotlib
 
-1. możemy wylosować randomowo od 2 do 15 klientow + przypisuja sie im losowe wartosci
-2. sa dwa rodzaje pojazdow: depot dla wszystkich jest ten sam, roznia sie pojemnoscia, iloscia paliwa, srednim spalaniem. W klasie pojazdu jest tez funkcja spalania dla klientow
-3. w genetic_alogritm jest tez dodana funckja kosztu paliwa: 
-- policzone zużycie na kilometr w zaleznosci od sredniego spalania i zaladowania
-- anstepnie w zaleznosci od przejechanych klimoetrow i zmiennej powyzej liczone jest zuzyte paliwo + na koncu wykres koncowy wynik paliwa
+How to use:
+1. Configure the problem and solver in `main.py` (e.g. `POPULATION_SIZE`, `GENERATIONS`, `MUTATION_RATE`).
+2. Run the solver: `python main.py`
+3. Choose whether to use the sample data or generate random customers and view the plots.
+
+Project files
+- `main.py` — entry point and example scenarios
+- `genetic_agorithm.py` — genetic algorithm implementation
+- `class_customer.py`, `class_vehicle.py` — data models
+- `customers_depot_graph.py`, `visualtization_of_roads.py`, `fuel_consumption.py` — plotting utilities
+

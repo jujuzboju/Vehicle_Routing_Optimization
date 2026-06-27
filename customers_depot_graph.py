@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 from networkx import nodes
 
-def Customers_depot(customers):
+def plot_customers_depot(customers):
 
     depot_legend = False
     customer_legend = False

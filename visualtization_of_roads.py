@@ -1,6 +1,6 @@
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-def road_for_vehicles(customers, solution, vehicles):
+def plot_roads(customers, solution, vehicles):
     fig, (ax_graph, ax_legend) = plt.subplots(1, 2, figsize=(12, 6), gridspec_kw={'width_ratios': [3, 1]})
     y = 1.0
     colors = ["red", "blue", "green", "orange", "purple", "cyan"]
